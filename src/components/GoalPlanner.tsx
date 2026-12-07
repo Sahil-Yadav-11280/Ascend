@@ -26,20 +26,20 @@ interface GoalPlannerProps {
 
 const RANKS = [
   { name: 'Bronze Novice', minLevel: 1 },
-  { name: 'Silver Apprentice', minLevel: 4 },
-  { name: 'Gold Tactician', minLevel: 8 },
-  { name: 'Platinum Vanguard', minLevel: 13 },
-  { name: 'Diamond Sovereign', minLevel: 19 },
-  { name: 'Grandmaster', minLevel: 26 },
+  { name: 'Silver Apprentice', minLevel: 20 },
+  { name: 'Gold Tactician', minLevel: 55 },
+  { name: 'Platinum Vanguard', minLevel: 90 },
+  { name: 'Diamond Sovereign', minLevel: 140 },
+  { name: 'Grandmaster', minLevel: 200 },
 ] as const;
 
 function expForLevel(level: number): number {
   const safeLevel = Math.max(1, Math.floor(level));
-  return 250 * Math.pow(safeLevel - 1, 2);
+  return 5 * Math.pow(safeLevel - 1, 2);
 }
 
 function levelFromExp(exp: number): number {
-  return Math.floor(Math.sqrt(Math.max(0, exp) / 250)) + 1;
+  return Math.floor(Math.sqrt(Math.max(0, exp) / 5)) + 1;
 }
 
 function rankForLevel(level: number): string {
