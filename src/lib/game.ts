@@ -11,7 +11,7 @@ export const GAME = {
   STREAK_BREAK_PENALTY: 150,
   MAX_SHIELDS: 2,
   SHIELD_EVERY_DAYS: 7,
-  LEVEL_BASE: 250,
+  LEVEL_BASE: 5,
 } as const;
 
 // ---------- Levels ----------
@@ -48,11 +48,11 @@ export interface RankTier {
 
 export const RANK_TIERS: RankTier[] = [
   { key: 'bronze', title: 'Bronze Novice', minLevel: 1, text: 'text-amber-500', bg: 'bg-amber-500/10', border: 'border-amber-500/40', glow: 'shadow-[0_0_24px_rgba(245,158,11,0.28)]', bar: 'from-amber-700 to-amber-400' },
-  { key: 'silver', title: 'Silver Apprentice', minLevel: 4, text: 'text-slate-200', bg: 'bg-slate-300/10', border: 'border-slate-300/40', glow: 'shadow-[0_0_24px_rgba(203,213,225,0.25)]', bar: 'from-slate-500 to-slate-200' },
-  { key: 'gold', title: 'Gold Tactician', minLevel: 8, text: 'text-yellow-300', bg: 'bg-yellow-300/10', border: 'border-yellow-300/40', glow: 'shadow-[0_0_28px_rgba(253,224,71,0.3)]', bar: 'from-yellow-600 to-yellow-300' },
-  { key: 'platinum', title: 'Platinum Vanguard', minLevel: 13, text: 'text-cyan-300', bg: 'bg-cyan-300/10', border: 'border-cyan-300/40', glow: 'shadow-[0_0_28px_rgba(103,232,249,0.3)]', bar: 'from-cyan-600 to-cyan-300' },
-  { key: 'diamond', title: 'Diamond Sovereign', minLevel: 19, text: 'text-violet-300', bg: 'bg-violet-400/10', border: 'border-violet-400/40', glow: 'shadow-[0_0_30px_rgba(167,139,250,0.35)]', bar: 'from-indigo-500 to-violet-300' },
-  { key: 'grandmaster', title: 'Grandmaster', minLevel: 26, text: 'text-fuchsia-300', bg: 'bg-fuchsia-400/10', border: 'border-fuchsia-400/50', glow: 'shadow-[0_0_34px_rgba(232,121,249,0.4)]', bar: 'from-rose-500 via-fuchsia-500 to-amber-300' },
+  { key: 'silver', title: 'Silver Apprentice', minLevel: 20, text: 'text-slate-200', bg: 'bg-slate-300/10', border: 'border-slate-300/40', glow: 'shadow-[0_0_24px_rgba(203,213,225,0.25)]', bar: 'from-slate-500 to-slate-200' },
+  { key: 'gold', title: 'Gold Tactician', minLevel: 55, text: 'text-yellow-300', bg: 'bg-yellow-300/10', border: 'border-yellow-300/40', glow: 'shadow-[0_0_28px_rgba(253,224,71,0.3)]', bar: 'from-yellow-600 to-yellow-300' },
+  { key: 'platinum', title: 'Platinum Vanguard', minLevel: 90, text: 'text-cyan-300', bg: 'bg-cyan-300/10', border: 'border-cyan-300/40', glow: 'shadow-[0_0_28px_rgba(103,232,249,0.3)]', bar: 'from-cyan-600 to-cyan-300' },
+  { key: 'diamond', title: 'Diamond Sovereign', minLevel: 150, text: 'text-violet-300', bg: 'bg-violet-400/10', border: 'border-violet-400/40', glow: 'shadow-[0_0_30px_rgba(167,139,250,0.35)]', bar: 'from-indigo-500 to-violet-300' },
+  { key: 'grandmaster', title: 'Grandmaster', minLevel: 200, text: 'text-fuchsia-300', bg: 'bg-fuchsia-400/10', border: 'border-fuchsia-400/50', glow: 'shadow-[0_0_34px_rgba(232,121,249,0.4)]', bar: 'from-rose-500 via-fuchsia-500 to-amber-300' },
 ];
 
 export function getRank(level: number): RankTier {
