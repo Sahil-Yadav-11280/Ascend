@@ -140,7 +140,7 @@ export default function LogForm({ totalExp, currentStreak, streakShields, lastLo
             <dl className="mt-3 space-y-1.5 text-sm">
               <Row label={`Study (${fmtHours(parse(study))}h × 100)`} value={fmtSigned(outcome.baseExp)} />
               {outcome.qualified && <Row label={`Streak bonus (+${Math.round((outcome.multiplier - 1) * 100)}%, day ${outcome.newStreak})`} value={fmtSigned(outcome.bonusExp)} tone="good" />}
-              {outcome.entertainmentPenalty > 0 && <Row label={`Phone time over 2h (${fmtHours(parse(ent) - 2)}h × 75)`} value={fmtSigned(-outcome.entertainmentPenalty)} tone="bad" />}
+              {outcome.entertainmentPenalty > 0 && <Row label={`Phone time over 2h (${fmtHours(parse(ent) - 2)}h × 50)`} value={fmtSigned(-outcome.entertainmentPenalty)} tone="bad" />}
               {outcome.streakBroken && <Row label="Under 2h of study: streak breaks" value={fmtSigned(-outcome.breakPenalty)} tone="bad" />}
             </dl>
             <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 border-t border-white/5 pt-3 text-xs text-zinc-400">

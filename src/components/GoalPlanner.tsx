@@ -162,7 +162,7 @@ export default function GoalPlanner({
     const endMultiplier = 1 + Math.min((currentStreak + safeDays) * 0.05, 0.5);
 
     // --- MODE 1: Calculate Required Study Hours ---
-    const dailyEntPenalty = Math.max(0, (plannedEntHours - 2.0) * 75);
+    const dailyEntPenalty = Math.max(0, (plannedEntHours - 2.0) * 50);
     const totalGrossExpNeeded = expGap + dailyEntPenalty * safeDays;
 
     // Study hours assuming streak stays alive (>= 2.0h/day)
@@ -196,7 +196,7 @@ export default function GoalPlanner({
     const surplusExp = grossStudyEarned - expGap;
     const isTargetReachable = surplusExp >= 0;
     const maxEntHours = isTargetReachable
-      ? Math.min(24 - plannedStudyHours, 2.0 + surplusExp / (75 * safeDays))
+      ? Math.min(24 - plannedStudyHours, 2.0 + surplusExp / (50 * safeDays))
       : 0;
 
     return {

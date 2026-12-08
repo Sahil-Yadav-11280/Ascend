@@ -274,7 +274,7 @@ begin
     end if;
   end if;
 
-  v_ent_penalty := greatest(0, (v_ent - 2.0) * 75);
+  v_ent_penalty := greatest(0, (v_ent - 2.0) * 50);
   v_delta := round(v_study_exp - v_ent_penalty - v_break_penalty)::int;
   v_total := greatest(0, p.total_exp + v_delta);
 
