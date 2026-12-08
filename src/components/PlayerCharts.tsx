@@ -8,8 +8,8 @@ import type { TimelinePoint } from '@/lib/types';
 
 interface ChartLog {
   date: string;
-  study: number;
-  ent: number;
+  study: number; // minutes
+  ent: number;   // minutes
   delta: number;
 }
 
@@ -84,16 +84,16 @@ export default function PlayerCharts({ today, logs, timeline }: { today: string;
         ))}
       </div>
 
-      <ChartCard title="Study vs. entertainment" subtitle="Bars are study hours, the line is phone entertainment. Dashed lines mark the 2h study minimum and the 2h entertainment limit.">
+      <ChartCard title="Study vs. entertainment" subtitle="Bars are study minutes, the line is phone entertainment. Dashed lines mark the 120m study minimum and the 120m entertainment limit.">
         <ResponsiveContainer>
-          <ComposedChart data={daily} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
+          <ComposedChart data={daily} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
             <CartesianGrid stroke="#27272a" vertical={false} />
             <XAxis dataKey="label" {...axis} {...xTicks} />
-            <YAxis {...axis} unit="h" />
-            <Tooltip contentStyle={tooltipStyle} cursor={{ fill: 'rgba(255,255,255,0.04)' }} formatter={(v: number, name: string) => [`${v}h`, name]} />
+            <YAxis {...axis} unit="m" />
+            <Tooltip contentStyle={tooltipStyle} cursor={{ fill: 'rgba(255,255,255,0.04)' }} formatter={(v: number, name: string) => [`${v}m`, name]} />
             <Legend wrapperStyle={{ fontSize: 12 }} />
-            <ReferenceLine y={2} stroke="#34d399" strokeDasharray="6 4" label={{ value: 'Study min 2h', position: 'insideTopLeft', fill: '#34d399', fontSize: 11 }} />
-            <ReferenceLine y={2} stroke="#fb7185" strokeDasharray="2 6" label={{ value: 'Phone limit 2h', position: 'insideBottomRight', fill: '#fb7185', fontSize: 11 }} />
+            <ReferenceLine y={120} stroke="#34d399" strokeDasharray="6 4" label={{ value: 'Study min 120m', position: 'insideTopLeft', fill: '#34d399', fontSize: 11 }} />
+            <ReferenceLine y={120} stroke="#fb7185" strokeDasharray="2 6" label={{ value: 'Phone limit 120m', position: 'insideBottomRight', fill: '#fb7185', fontSize: 11 }} />
             <Bar dataKey="study" name="Study" fill="#818cf8" radius={[4, 4, 0, 0]} maxBarSize={28} />
             <Line dataKey="ent" name="Entertainment" stroke="#fb7185" strokeWidth={2} dot={{ r: 2.5 }} connectNulls />
           </ComposedChart>
@@ -135,7 +135,7 @@ export default function PlayerCharts({ today, logs, timeline }: { today: string;
         </ResponsiveContainer>
       </ChartCard>
 
-      <ChartCard title="Streak history" subtitle="Consecutive days with at least 2 hours of study.">
+      <ChartCard title="Streak history" subtitle="Consecutive days with at least 120 minutes of study.">
         <ResponsiveContainer>
           <AreaChart data={series} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
             <defs>

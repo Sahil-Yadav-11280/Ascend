@@ -5,10 +5,12 @@ import { getLoggableDates, isValidISODate } from '@/lib/game';
 
 export const dynamic = 'force-dynamic';
 
-function parseHours(value: unknown): number | null {
+function parseMinutes(value: unknown): number | null {
   const n = typeof value === 'string' && value.trim() !== '' ? Number(value) : value;
-  if (typeof n !== 'number' || !Number.isFinite(n) || n < 0 || n > 24) return null;
-  return Math.round(n * 100) / 100;
+  if (typeof n !== 'number' || !Number.isFinite(n) || !Number.isInteger(n) || n < 0 || n > 1440) {
+    return null;
+  }
+  return n;
 }
 
 export async function POST(request: NextRequest) {
@@ -26,15 +28,18 @@ export async function POST(request: NextRequest) {
   }
 
   const logDate = typeof body.log_date === 'string' ? body.log_date : '';
-  const study = parseHours(body.study_hours);
-  const ent = parseHours(body.entertainment_hours);
+  const studyMinutes = parseMinutes(body.study_minutes);
+  const entMinutes = parseMinutes(body.entertainment_minutes);
   const note = typeof body.note === 'string' ? body.note.trim().slice(0, 280) : '';
 
   if (!isValidISODate(logDate)) {
     return NextResponse.json({ error: 'Pick a valid date.' }, { status: 400 });
   }
-  if (study === null || ent === null) {
-    return NextResponse.json({ error: 'Study and entertainment hours must be between 0 and 24.' }, { status: 400 });
+  if (studyMinutes === null || entMinutes === null) {
+    return NextResponse.json(
+      { error: 'Study and entertainment minutes must be whole numbers between 0 and 1440.' },
+      { status: 400 },
+    );
   }
 
   const { today, yesterday, yesterdayOpen } = getLoggableDates();
@@ -49,8 +54,8 @@ export async function POST(request: NextRequest) {
   const { data, error } = await admin.rpc('apply_daily_log', {
     p_user_id: user.id,
     p_log_date: logDate,
-    p_study: study,
-    p_ent: ent,
+    p_study_minutes: studyMinutes,
+    p_ent_minutes: entMinutes,
     p_note: note === '' ? null : note,
   });
 
@@ -65,8 +70,8 @@ export async function POST(request: NextRequest) {
     if (msg.includes('DATE_NOT_ALLOWED')) {
       return NextResponse.json({ error: 'That day is closed. You can log today, or yesterday until 5:30 AM IST.' }, { status: 400 });
     }
-    if (msg.includes('INVALID_HOURS')) {
-      return NextResponse.json({ error: 'Hours must be between 0 and 24.' }, { status: 400 });
+    if (msg.includes('INVALID_MINUTES') || msg.includes('INVALID_HOURS')) {
+      return NextResponse.json({ error: 'Minutes must be between 0 and 1440.' }, { status: 400 });
     }
     console.error('apply_daily_log failed', error);
     return NextResponse.json({ error: 'Could not save your log. Try again.' }, { status: 500 });

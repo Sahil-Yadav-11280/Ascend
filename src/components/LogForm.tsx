@@ -2,7 +2,7 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { AlertTriangle, Loader2, ShieldCheck, Sparkles } from 'lucide-react';
-import { calculateLogOutcome, fmtHours, fmtInt, fmtSigned, formatDateLabel, levelFromExp } from '@/lib/game';
+import { calculateLogOutcome, fmtInt, fmtMinutes, fmtSigned, formatDateLabel, levelFromExp } from '@/lib/game';
 import type { LogSubmitResult } from '@/lib/types';
 
 interface Props {
@@ -16,9 +16,9 @@ interface Props {
   loggedDates: string[];
 }
 
-const parse = (v: string) => {
+const parseMins = (v: string) => {
   const n = Number(v);
-  return Number.isFinite(n) ? Math.min(24, Math.max(0, n)) : 0;
+  return Number.isFinite(n) ? Math.min(1440, Math.max(0, Math.round(n))) : 0;
 };
 
 export default function LogForm({ totalExp, currentStreak, streakShields, lastLogDate, today, yesterday, yesterdayOpen, loggedDates }: Props) {
@@ -34,9 +34,13 @@ export default function LogForm({ totalExp, currentStreak, streakShields, lastLo
   const [result, setResult] = useState<{ r: LogSubmitResult; leveledUp: boolean } | null>(null);
 
   const noneFree = !todayFree && !yesterdayFree;
+  const studyMins = parseMins(study);
+  const entMins = parseMins(ent);
+  const excessEntMins = Math.max(0, entMins - 120);
+
   const outcome = useMemo(
-    () => calculateLogOutcome({ studyHours: parse(study), entertainmentHours: parse(ent), currentStreak, streakShields, totalExp }),
-    [study, ent, currentStreak, streakShields, totalExp],
+    () => calculateLogOutcome({ studyMinutes: studyMins, entertainmentMinutes: entMins, currentStreak, streakShields, totalExp }),
+    [studyMins, entMins, currentStreak, streakShields, totalExp],
   );
   const skipsYesterday = date === today && yesterdayFree === false && yesterdayOpen && !loggedDates.includes(yesterday) && lastLogDate !== null && lastLogDate < yesterday;
 
@@ -45,13 +49,13 @@ export default function LogForm({ totalExp, currentStreak, streakShields, lastLo
     setError(null);
     setResult(null);
     if (study === '' || ent === '') {
-      setError('Enter both study and entertainment hours. Use 0 if none.');
+      setError('Enter both study and entertainment minutes. Use 0 if none.');
       return;
     }
     const s = Number(study);
     const n = Number(ent);
-    if (!Number.isFinite(s) || !Number.isFinite(n) || s < 0 || s > 24 || n < 0 || n > 24) {
-      setError('Hours must be between 0 and 24.');
+    if (!Number.isFinite(s) || !Number.isFinite(n) || !Number.isInteger(s) || !Number.isInteger(n) || s < 0 || s > 1440 || n < 0 || n > 1440) {
+      setError('Minutes must be whole numbers between 0 and 1440.');
       return;
     }
     setSaving(true);
@@ -60,7 +64,7 @@ export default function LogForm({ totalExp, currentStreak, streakShields, lastLo
       const res = await fetch('/api/logs', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ log_date: date, study_hours: s, entertainment_hours: n, note }),
+        body: JSON.stringify({ log_date: date, study_minutes: s, entertainment_minutes: n, note }),
       });
       const json = await res.json();
       if (!res.ok) {
@@ -116,12 +120,12 @@ export default function LogForm({ totalExp, currentStreak, streakShields, lastLo
 
           <div className="grid grid-cols-2 gap-3">
             <label className="block">
-              <span className="mb-1.5 block text-sm text-zinc-400">Study hours</span>
-              <input type="number" inputMode="decimal" min={0} max={24} step="0.01" value={study} onChange={(e) => setStudy(e.target.value)} placeholder="2.5" className="input" />
+              <span className="mb-1.5 block text-sm text-zinc-400">Study minutes</span>
+              <input type="number" inputMode="numeric" min={0} max={1440} step={1} value={study} onChange={(e) => setStudy(e.target.value)} placeholder="150" className="input" />
             </label>
             <label className="block">
-              <span className="mb-1.5 block text-sm text-zinc-400">Phone entertainment hours</span>
-              <input type="number" inputMode="decimal" min={0} max={24} step="0.01" value={ent} onChange={(e) => setEnt(e.target.value)} placeholder="1" className="input" />
+              <span className="mb-1.5 block text-sm text-zinc-400">Phone entertainment minutes</span>
+              <input type="number" inputMode="numeric" min={0} max={1440} step={1} value={ent} onChange={(e) => setEnt(e.target.value)} placeholder="60" className="input" />
             </label>
           </div>
 
@@ -138,10 +142,10 @@ export default function LogForm({ totalExp, currentStreak, streakShields, lastLo
               </span>
             </div>
             <dl className="mt-3 space-y-1.5 text-sm">
-              <Row label={`Study (${fmtHours(parse(study))}h × 100)`} value={fmtSigned(outcome.baseExp)} />
+              <Row label={`Study (${fmtMinutes(studyMins)} × 100/60)`} value={fmtSigned(outcome.baseExp)} />
               {outcome.qualified && <Row label={`Streak bonus (+${Math.round((outcome.multiplier - 1) * 100)}%, day ${outcome.newStreak})`} value={fmtSigned(outcome.bonusExp)} tone="good" />}
-              {outcome.entertainmentPenalty > 0 && <Row label={`Phone time over 2h (${fmtHours(parse(ent) - 2)}h × 50)`} value={fmtSigned(-outcome.entertainmentPenalty)} tone="bad" />}
-              {outcome.streakBroken && <Row label="Under 2h of study: streak breaks" value={fmtSigned(-outcome.breakPenalty)} tone="bad" />}
+              {outcome.entertainmentPenalty > 0 && <Row label={`Phone time over 120m (${fmtMinutes(excessEntMins)} × 50/60)`} value={fmtSigned(-outcome.entertainmentPenalty)} tone="bad" />}
+              {outcome.streakBroken && <Row label="Under 120m of study: streak breaks" value={fmtSigned(-outcome.breakPenalty)} tone="bad" />}
             </dl>
             <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 border-t border-white/5 pt-3 text-xs text-zinc-400">
               <span>Streak {currentStreak} → {outcome.newStreak}</span>
@@ -182,7 +186,7 @@ export default function LogForm({ totalExp, currentStreak, streakShields, lastLo
             {result.leveledUp && <li>Level up! You are now level {levelFromExp(result.r.total_exp)}.</li>}
             {result.r.shield_earned && <li>You earned a Streak Shield.</li>}
             {result.r.shield_used && <li>A Streak Shield protected your streak.</li>}
-            {result.r.streak_broken && <li>Your streak was reset. Aim for 2 hours tomorrow.</li>}
+            {result.r.streak_broken && <li>Your streak was reset. Aim for 120 minutes tomorrow.</li>}
             {result.r.qualified && <li>Streak is now {result.r.current_streak} {result.r.current_streak === 1 ? 'day' : 'days'}.</li>}
           </ul>
         </div>

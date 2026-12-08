@@ -29,7 +29,7 @@ const RANKS = [
   { name: 'Silver Apprentice', minLevel: 20 },
   { name: 'Gold Tactician', minLevel: 55 },
   { name: 'Platinum Vanguard', minLevel: 90 },
-  { name: 'Diamond Sovereign', minLevel: 140 },
+  { name: 'Diamond Sovereign', minLevel: 150 },
   { name: 'Grandmaster', minLevel: 200 },
 ] as const;
 
@@ -58,21 +58,20 @@ export default function GoalPlanner({
   const [currentStreak, setCurrentStreak] = useState<number>(initialStreak ?? 0);
   const [rivals, setRivals] = useState<RivalOption[]>(initialRivals ?? []);
 
-  // Planner inputs
+  // Planner inputs (in minutes)
   const [mode, setMode] = useState<'study_needed' | 'ent_budget'>('study_needed');
   const [targetType, setTargetType] = useState<'rank' | 'level' | 'exp' | 'rival'>('level');
-  const [targetRankLevel, setTargetRankLevel] = useState<number>(4); // Silver Apprentice
-  const [targetLevel, setTargetLevel] = useState<number>(5);
+  const [targetRankLevel, setTargetRankLevel] = useState<number>(20); // Silver Apprentice
+  const [targetLevel, setTargetLevel] = useState<number>(10);
   const [targetExpInput, setTargetExpInput] = useState<number>(2500);
   const [selectedRivalId, setSelectedRivalId] = useState<string>('');
   const [days, setDays] = useState<number>(7);
 
-  // Mode 1 slider: planned daily entertainment
-  const [plannedEntHours, setPlannedEntHours] = useState<number>(2.0);
-  // Mode 2 slider: planned daily study
-  const [plannedStudyHours, setPlannedStudyHours] = useState<number>(3.5);
+  // Mode 1 slider: planned daily entertainment in minutes
+  const [plannedEntMins, setPlannedEntMins] = useState<number>(120);
+  // Mode 2 slider: planned daily study in minutes
+  const [plannedStudyMins, setPlannedStudyMins] = useState<number>(210);
 
-  // Auto-load user stats & leaderboard rivals if props weren't passed
   useEffect(() => {
     if (initialExp !== undefined && initialStreak !== undefined && initialRivals) return;
 
@@ -103,8 +102,8 @@ export default function GoalPlanner({
 
         setCurrentExp(exp);
         setCurrentStreak(streak);
-        setTargetLevel(curLvl + 1);
-        setTargetExpInput(expForLevel(curLvl + 1));
+        setTargetLevel(curLvl + 5);
+        setTargetExpInput(expForLevel(curLvl + 5));
 
         const nextRank = RANKS.find((r) => r.minLevel > curLvl);
         if (nextRank) setTargetRankLevel(nextRank.minLevel);
@@ -124,7 +123,6 @@ export default function GoalPlanner({
     loadStats();
   }, [initialExp, initialStreak, initialRivals]);
 
-  // Resolve target EXP based on chosen goal type
   const goalExp = useMemo(() => {
     if (targetType === 'rank') return expForLevel(targetRankLevel);
     if (targetType === 'level') return expForLevel(targetLevel);
@@ -147,11 +145,10 @@ export default function GoalPlanner({
   const goalRank = rankForLevel(goalLevel);
   const expGap = Math.max(0, goalExp - currentExp);
 
-  // Core simulation accounting for progressive daily streak multipliers
+  // EXP rates per minute: study = 100/60 EXP/min, excess entertainment (>120m) = 50/60 EXP/min
   const calculation = useMemo(() => {
     const safeDays = Math.max(1, Math.min(365, Math.floor(days) || 1));
 
-    // Sum of daily streak multipliers if the player studies >= 2.0h every day
     let multiplierSum = 0;
     for (let d = 1; d <= safeDays; d++) {
       const streakOnDay = currentStreak + d;
@@ -161,42 +158,42 @@ export default function GoalPlanner({
     const avgMultiplier = multiplierSum / safeDays;
     const endMultiplier = 1 + Math.min((currentStreak + safeDays) * 0.05, 0.5);
 
-    // --- MODE 1: Calculate Required Study Hours ---
-    const dailyEntPenalty = Math.max(0, (plannedEntHours - 2.0) * 50);
+    const expPerStudyMinBase = 100 / 60;
+    const penaltyPerEntMin = 50 / 60;
+
+    // --- MODE 1: Required Study Minutes / Day ---
+    const dailyEntPenalty = Math.max(0, (plannedEntMins - 120) * penaltyPerEntMin);
     const totalGrossExpNeeded = expGap + dailyEntPenalty * safeDays;
 
-    // Study hours assuming streak stays alive (>= 2.0h/day)
-    const rawHoursWithStreak = totalGrossExpNeeded / (100 * multiplierSum);
+    const rawMinsWithStreak = totalGrossExpNeeded / (expPerStudyMinBase * multiplierSum);
 
-    // What if rawHoursWithStreak < 2.0? Check if they can reach it without a streak (1.0x mult + one-time -150 if breaking existing streak)
     const streakBreakHit = currentStreak > 0 ? 150 : 0;
-    const rawHoursNoStreak =
-      (totalGrossExpNeeded + streakBreakHit) / (100 * safeDays);
+    const rawMinsNoStreak =
+      (totalGrossExpNeeded + streakBreakHit) / (expPerStudyMinBase * safeDays);
 
-    const needsStreakToBeOptimal = rawHoursWithStreak >= 2.0 || rawHoursNoStreak >= 2.0;
-    const requiredStudyHours =
+    const needsStreakToBeOptimal = rawMinsWithStreak >= 120 || rawMinsNoStreak >= 120;
+    const requiredStudyMins =
       expGap === 0 && dailyEntPenalty === 0
         ? 0
         : needsStreakToBeOptimal
-        ? Math.max(2.0, rawHoursWithStreak)
-        : rawHoursNoStreak;
+        ? Math.max(120, rawMinsWithStreak)
+        : rawMinsNoStreak;
 
-    // Bonus EXP saved solely because of streak multiplier
     const expSavedByStreak =
-      requiredStudyHours >= 2.0
-        ? Math.round(requiredStudyHours * 100 * (multiplierSum - safeDays))
+      requiredStudyMins >= 120
+        ? Math.round(requiredStudyMins * expPerStudyMinBase * (multiplierSum - safeDays))
         : 0;
 
-    // --- MODE 2: Calculate Max Entertainment Allowed for Planned Study ---
-    const keepsStreakInMode2 = plannedStudyHours >= 2.0;
+    // --- MODE 2: Max Entertainment Minutes / Day ---
+    const keepsStreakInMode2 = plannedStudyMins >= 120;
     const grossStudyEarned = keepsStreakInMode2
-      ? plannedStudyHours * 100 * multiplierSum
-      : plannedStudyHours * 100 * safeDays - streakBreakHit;
+      ? plannedStudyMins * expPerStudyMinBase * multiplierSum
+      : plannedStudyMins * expPerStudyMinBase * safeDays - streakBreakHit;
 
     const surplusExp = grossStudyEarned - expGap;
     const isTargetReachable = surplusExp >= 0;
-    const maxEntHours = isTargetReachable
-      ? Math.min(24 - plannedStudyHours, 2.0 + surplusExp / (50 * safeDays))
+    const maxEntMins = isTargetReachable
+      ? Math.min(1440 - plannedStudyMins, 120 + surplusExp / (penaltyPerEntMin * safeDays))
       : 0;
 
     return {
@@ -204,23 +201,22 @@ export default function GoalPlanner({
       avgMultiplier,
       endMultiplier,
       dailyEntPenalty: Math.round(dailyEntPenalty),
-      requiredStudyHours,
+      requiredStudyMins,
       expSavedByStreak,
       isTargetReachable,
-      maxEntHours,
+      maxEntMins,
       projectedEndExp: Math.round(currentExp + grossStudyEarned),
     };
-  }, [days, currentStreak, expGap, plannedEntHours, plannedStudyHours, currentExp]);
+  }, [days, currentStreak, expGap, plannedEntMins, plannedStudyMins, currentExp]);
 
-  // Difficulty label for Mode 1
   const difficulty = useMemo(() => {
-    const h = calculation.requiredStudyHours;
-    if (h === 0) return { label: 'Goal Reached', color: 'text-emerald-400' };
-    if (h <= 2.5) return { label: 'Chill Pace', color: 'text-emerald-400' };
-    if (h <= 4.5) return { label: 'Steady Grind', color: 'text-indigo-300' };
-    if (h <= 7.0) return { label: 'Heavy Push', color: 'text-amber-400' };
+    const m = calculation.requiredStudyMins;
+    if (m === 0) return { label: 'Goal Reached', color: 'text-emerald-400' };
+    if (m <= 150) return { label: 'Chill Pace', color: 'text-emerald-400' };
+    if (m <= 270) return { label: 'Steady Grind', color: 'text-indigo-300' };
+    if (m <= 420) return { label: 'Heavy Push', color: 'text-amber-400' };
     return { label: 'Extreme / Demon Mode', color: 'text-rose-400' };
-  }, [calculation.requiredStudyHours]);
+  }, [calculation.requiredStudyMins]);
 
   return (
     <section className="panel p-5 space-y-5">
@@ -235,7 +231,7 @@ export default function GoalPlanner({
               Rank & EXP Strategy Calculator
             </h2>
             <p className="text-xs text-zinc-400">
-              Simulate daily study hours, streak multipliers, and safe phone limits
+              Simulate daily study minutes, streak multipliers, and safe phone limits
             </p>
           </div>
         </div>
@@ -268,7 +264,6 @@ export default function GoalPlanner({
 
       {/* Controls Grid */}
       <div className="grid gap-4 sm:grid-cols-3">
-        {/* 1. Target Type */}
         <div>
           <label className="block text-xs font-medium text-zinc-400 mb-1.5">
             Goal Type
@@ -287,7 +282,6 @@ export default function GoalPlanner({
           </select>
         </div>
 
-        {/* 2. Target Value */}
         <div>
           <label className="block text-xs font-medium text-zinc-400 mb-1.5">
             {targetType === 'rank' && 'Choose Rank'}
@@ -314,7 +308,7 @@ export default function GoalPlanner({
             <input
               type="number"
               min={1}
-              max={100}
+              max={250}
               value={targetLevel}
               onChange={(e) => setTargetLevel(Math.max(1, Number(e.target.value)))}
               className="w-full rounded-xl border border-white/10 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 tabular-nums focus:border-indigo-400 focus:outline-none"
@@ -347,7 +341,6 @@ export default function GoalPlanner({
           )}
         </div>
 
-        {/* 3. Timeframe (Days) */}
         <div>
           <label className="block text-xs font-medium text-zinc-400 mb-1.5">
             Deadline (Days)
@@ -390,8 +383,8 @@ export default function GoalPlanner({
                 Planned Daily Phone Entertainment
               </span>
               <span className="font-semibold tabular-nums text-zinc-100">
-                {plannedEntHours.toFixed(1)} hrs/day{' '}
-                {plannedEntHours <= 2.0 ? (
+                {plannedEntMins} mins/day{' '}
+                {plannedEntMins <= 120 ? (
                   <span className="text-emerald-400">(0 penalty)</span>
                 ) : (
                   <span className="text-rose-400">
@@ -403,16 +396,16 @@ export default function GoalPlanner({
             <input
               type="range"
               min={0}
-              max={6}
-              step={0.5}
-              value={plannedEntHours}
-              onChange={(e) => setPlannedEntHours(Number(e.target.value))}
+              max={360}
+              step={15}
+              value={plannedEntMins}
+              onChange={(e) => setPlannedEntMins(Number(e.target.value))}
               className="w-full accent-indigo-400 cursor-pointer"
             />
             <div className="mt-1 flex justify-between text-[11px] text-zinc-500">
-              <span>0h (Monk mode)</span>
-              <span className="text-emerald-400/80">2.0h (Safe grace limit)</span>
-              <span>6.0h (-300 EXP/day)</span>
+              <span>0m (Monk mode)</span>
+              <span className="text-emerald-400/80">120m (Safe grace limit)</span>
+              <span>360m (-200 EXP/day)</span>
             </div>
           </div>
         ) : (
@@ -423,27 +416,27 @@ export default function GoalPlanner({
                 Daily Study Commitment
               </span>
               <span className="font-semibold tabular-nums text-zinc-100">
-                {plannedStudyHours.toFixed(1)} hrs/day{' '}
-                {plannedStudyHours >= 2.0 ? (
+                {plannedStudyMins} mins/day{' '}
+                {plannedStudyMins >= 120 ? (
                   <span className="text-emerald-400">(Streak active)</span>
                 ) : (
-                  <span className="text-amber-400">(Below 2h streak min)</span>
+                  <span className="text-amber-400">(Below 120m streak min)</span>
                 )}
               </span>
             </div>
             <input
               type="range"
-              min={0.5}
-              max={10}
-              step={0.5}
-              value={plannedStudyHours}
-              onChange={(e) => setPlannedStudyHours(Number(e.target.value))}
+              min={30}
+              max={600}
+              step={15}
+              value={plannedStudyMins}
+              onChange={(e) => setPlannedStudyMins(Number(e.target.value))}
               className="w-full accent-indigo-400 cursor-pointer"
             />
             <div className="mt-1 flex justify-between text-[11px] text-zinc-500">
-              <span>0.5h</span>
-              <span className="text-indigo-300/80">2.0h (Streak threshold)</span>
-              <span>10.0h</span>
+              <span>30m</span>
+              <span className="text-indigo-300/80">120m (Streak threshold)</span>
+              <span>600m</span>
             </div>
           </div>
         )}
@@ -451,7 +444,6 @@ export default function GoalPlanner({
 
       {/* Results Cards */}
       <div className="grid gap-3 sm:grid-cols-3">
-        {/* Result 1: Target Summary */}
         <div className="rounded-xl border border-white/5 bg-zinc-900/80 p-3.5">
           <div className="flex items-center gap-1.5 text-xs text-zinc-400">
             <Trophy size={13} className="text-amber-400" />
@@ -466,7 +458,6 @@ export default function GoalPlanner({
           </p>
         </div>
 
-        {/* Result 2: Primary Actionable Metric */}
         {mode === 'study_needed' ? (
           <div className="rounded-xl border border-indigo-400/30 bg-indigo-500/10 p-3.5">
             <div className="flex items-center justify-between text-xs text-indigo-200">
@@ -479,11 +470,11 @@ export default function GoalPlanner({
               </span>
             </div>
             <p className="mt-1 font-display text-2xl font-semibold tabular-nums text-white">
-              {calculation.requiredStudyHours.toFixed(2)}{' '}
-              <span className="text-sm font-normal text-zinc-300">hrs/day</span>
+              {Math.round(calculation.requiredStudyMins)}{' '}
+              <span className="text-sm font-normal text-zinc-300">mins/day</span>
             </p>
             <p className="mt-0.5 text-xs text-zinc-400">
-              Safe phone limit: <strong className="text-zinc-200">≤ 2.0 hrs/day</strong>
+              Safe phone limit: <strong className="text-zinc-200">≤ 120 mins/day</strong>
             </p>
           </div>
         ) : (
@@ -495,13 +486,13 @@ export default function GoalPlanner({
             {calculation.isTargetReachable ? (
               <>
                 <p className="mt-1 font-display text-2xl font-semibold tabular-nums text-white">
-                  {calculation.maxEntHours.toFixed(2)}{' '}
-                  <span className="text-sm font-normal text-zinc-300">hrs/day</span>
+                  {Math.round(calculation.maxEntMins)}{' '}
+                  <span className="text-sm font-normal text-zinc-300">mins/day</span>
                 </p>
                 <p className="mt-0.5 text-xs text-zinc-400">
-                  2.0h free +{' '}
+                  120m free +{' '}
                   <span className="text-emerald-400">
-                    {Math.max(0, calculation.maxEntHours - 2.0).toFixed(2)}h EXP buffer
+                    {Math.max(0, Math.round(calculation.maxEntMins - 120))}m EXP buffer
                   </span>
                 </p>
               </>
@@ -520,7 +511,6 @@ export default function GoalPlanner({
           </div>
         )}
 
-        {/* Result 3: Streak Leverage */}
         <div className="rounded-xl border border-white/5 bg-zinc-900/80 p-3.5">
           <div className="flex items-center gap-1.5 text-xs text-zinc-400">
             <Flame size={13} className="text-orange-400" />
@@ -536,7 +526,7 @@ export default function GoalPlanner({
             <Sparkles size={12} />
             {calculation.expSavedByStreak > 0
               ? `Saves +${calculation.expSavedByStreak.toLocaleString()} bonus EXP`
-              : 'Keep ≥ 2h/day to build +5%/day bonus'}
+              : 'Keep ≥ 120m/day to build +5%/day bonus'}
           </p>
         </div>
       </div>

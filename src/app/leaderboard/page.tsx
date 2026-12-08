@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { Flame } from 'lucide-react';
 import Avatar from '@/components/Avatar';
 import RankBadge from '@/components/RankBadge';
-import { fmtHours, fmtInt, levelFromExp } from '@/lib/game';
+import { fmtInt, fmtMinutes, levelFromExp } from '@/lib/game';
 import { createClient } from '@/lib/supabase/server';
 import { toPlayerStats } from '@/lib/types';
 import ArenaExpChart from '@/components/ArenaExpChart';
@@ -12,7 +12,7 @@ export const dynamic = 'force-dynamic';
 const SORTS = {
   exp: { label: 'Total EXP', column: 'total_exp' },
   streak: { label: 'Current streak', column: 'current_streak' },
-  week: { label: '7-day study hours', column: 'study_hours_7d' },
+  week: { label: '7-day study mins', column: 'study_minutes_7d' },
 } as const;
 type SortKey = keyof typeof SORTS;
 
@@ -142,8 +142,8 @@ export default async function LeaderboardPage({ searchParams }: { searchParams: 
                       value={`${p.current_streak}`}
                       icon={<Flame size={14} className={p.current_streak > 0 ? 'text-orange-400' : 'text-zinc-600'} fill={p.current_streak > 0 ? 'currentColor' : 'none'} />}
                     />
-                    <Cell label="Avg study/day" value={`${fmtHours(p.avg_study_hours)}h`} />
-                    <Cell label="Last 7 days" value={`${fmtHours(p.study_hours_7d)}h`} />
+                    <Cell label="Avg study/day" value={fmtMinutes(p.avg_study_minutes)} />
+                    <Cell label="Last 7 days" value={fmtMinutes(p.study_minutes_7d)} />
                   </dl>
                 </Link>
               </li>

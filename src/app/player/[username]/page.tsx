@@ -4,7 +4,7 @@ import ActivityFeed from '@/components/ActivityFeed';
 import HeroCard from '@/components/HeroCard';
 import PlayerCharts from '@/components/PlayerCharts';
 import StatCard from '@/components/StatCard';
-import { fmtHours, fmtInt, getGameToday } from '@/lib/game';
+import { fmtInt, fmtMinutes, getGameToday } from '@/lib/game';
 import { createClient } from '@/lib/supabase/server';
 import { buildTimeline } from '@/lib/timeline';
 import { toDailyLog, toPlayerStats, type Profile, type SystemEvent } from '@/lib/types';
@@ -39,17 +39,22 @@ export default async function PlayerPage({ params }: { params: { username: strin
   const logs = (logsRes.data ?? []).map((r) => toDailyLog(r as Record<string, unknown>));
   const events = (eventsRes.data ?? []) as SystemEvent[];
   const timeline = buildTimeline(logs, events);
-  const chartLogs = logs.map((l) => ({ date: l.log_date, study: l.study_hours, ent: l.entertainment_hours, delta: l.exp_delta }));
+  const chartLogs = logs.map((l) => ({
+    date: l.log_date,
+    study: l.study_minutes,
+    ent: l.entertainment_minutes,
+    delta: l.exp_delta,
+  }));
 
   return (
     <div className="space-y-5">
       <HeroCard profile={profile} isSelf={isSelf} />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatCard icon={BookOpen} label="Total study hours" value={`${fmtHours(stats?.total_study_hours ?? 0)}h`} hint={`${stats?.days_logged ?? 0} days logged`} />
+        <StatCard icon={BookOpen} label="Total study time" value={fmtMinutes(stats?.total_study_minutes ?? 0)} hint={`${stats?.days_logged ?? 0} days logged`} />
         <StatCard icon={Zap} label="Total EXP" value={fmtInt(profile.total_exp)} />
         <StatCard icon={Flame} label="Longest streak" value={`${profile.longest_streak} ${profile.longest_streak === 1 ? 'day' : 'days'}`} />
-        <StatCard icon={Smartphone} label="Avg daily entertainment" value={`${fmtHours(stats?.avg_entertainment_hours ?? 0)}h`} hint="Under 2h costs nothing" />
+        <StatCard icon={Smartphone} label="Avg daily entertainment" value={fmtMinutes(stats?.avg_entertainment_minutes ?? 0)} hint="Under 120m costs nothing" />
       </div>
 
       <PlayerCharts today={getGameToday()} logs={chartLogs} timeline={timeline} />

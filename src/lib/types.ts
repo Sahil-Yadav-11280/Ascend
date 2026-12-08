@@ -14,8 +14,8 @@ export interface DailyLog {
   id: string;
   user_id: string;
   log_date: string;
-  study_hours: number;
-  entertainment_hours: number;
+  study_minutes: number;
+  entertainment_minutes: number;
   exp_delta: number;
   streak_after: number;
   note: string | null;
@@ -41,12 +41,12 @@ export interface PlayerStats {
   longest_streak: number;
   streak_shields: number;
   last_log_date: string | null;
-  total_study_hours: number;
-  total_entertainment_hours: number;
+  total_study_minutes: number;
+  total_entertainment_minutes: number;
   days_logged: number;
-  avg_study_hours: number;
-  avg_entertainment_hours: number;
-  study_hours_7d: number;
+  avg_study_minutes: number;
+  avg_entertainment_minutes: number;
+  study_minutes_7d: number;
 }
 
 export interface TimelinePoint {
@@ -81,12 +81,12 @@ export function toPlayerStats(row: Record<string, unknown>): PlayerStats {
     longest_streak: n('longest_streak'),
     streak_shields: n('streak_shields'),
     last_log_date: (row.last_log_date as string | null) ?? null,
-    total_study_hours: n('total_study_hours'),
-    total_entertainment_hours: n('total_entertainment_hours'),
+    total_study_minutes: n('total_study_minutes'),
+    total_entertainment_minutes: n('total_entertainment_minutes'),
     days_logged: n('days_logged'),
-    avg_study_hours: n('avg_study_hours'),
-    avg_entertainment_hours: n('avg_entertainment_hours'),
-    study_hours_7d: n('study_hours_7d'),
+    avg_study_minutes: n('avg_study_minutes'),
+    avg_entertainment_minutes: n('avg_entertainment_minutes'),
+    study_minutes_7d: n('study_minutes_7d'),
   };
 }
 
@@ -95,8 +95,8 @@ export function toDailyLog(row: Record<string, unknown>): DailyLog {
     id: String(row.id),
     user_id: String(row.user_id),
     log_date: String(row.log_date),
-    study_hours: Number(row.study_hours),
-    entertainment_hours: Number(row.entertainment_hours),
+    study_minutes: Number(row.study_minutes),
+    entertainment_minutes: Number(row.entertainment_minutes),
     exp_delta: Number(row.exp_delta),
     streak_after: Number(row.streak_after),
     note: (row.note as string | null) ?? null,

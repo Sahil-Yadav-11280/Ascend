@@ -1,5 +1,5 @@
 import { BookOpen, Flame, ShieldCheck, TrendingDown } from 'lucide-react';
-import { fmtHours, fmtSigned, formatDateLabel } from '@/lib/game';
+import { fmtMinutes, fmtSigned, formatDateLabel } from '@/lib/game';
 import type { DailyLog, SystemEvent } from '@/lib/types';
 
 type Item =
@@ -28,8 +28,8 @@ export default function ActivityFeed({ logs, events, limit = 15 }: { logs: Daily
             </span>
             <div className="min-w-0 flex-1">
               <p className="text-sm">
-                <span className="font-medium">{fmtHours(item.log.study_hours)}h study</span>
-                <span className="text-zinc-400"> and {fmtHours(item.log.entertainment_hours)}h on the phone</span>
+                <span className="font-medium">{fmtMinutes(item.log.study_minutes)} study</span>
+                <span className="text-zinc-400"> and {fmtMinutes(item.log.entertainment_minutes)} on the phone</span>
               </p>
               <p className="mt-0.5 flex flex-wrap items-center gap-x-3 text-xs text-zinc-500">
                 <span>{formatDateLabel(item.log.log_date)}</span>
@@ -38,7 +38,7 @@ export default function ActivityFeed({ logs, events, limit = 15 }: { logs: Daily
                   Streak {item.log.streak_after}
                 </span>
               </p>
-              {item.log.note && <p className="mt-1 text-sm italic text-zinc-400">&ldquo;{item.log.note}&rdquo;</p>}
+              {item.log.note && <p className="mt-1 text-sm italic text-zinc-400">“{item.log.note}”</p>}
             </div>
             <span className={`shrink-0 self-start rounded-lg px-2 py-1 text-sm font-medium tabular-nums ${item.log.exp_delta >= 0 ? 'bg-emerald-500/10 text-emerald-300' : 'bg-rose-500/10 text-rose-300'}`}>
               {fmtSigned(item.log.exp_delta)} EXP

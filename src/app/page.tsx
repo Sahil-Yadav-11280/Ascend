@@ -7,8 +7,6 @@ import { getLoggableDates } from '@/lib/game';
 import { createClient } from '@/lib/supabase/server';
 import { toPlayerStats, type Profile } from '@/lib/types';
 
-
-
 export default async function DashboardPage() {
   const supabase = createClient();
   const {

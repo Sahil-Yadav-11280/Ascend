@@ -3,10 +3,10 @@
 
 export const GAME = {
   EXP_PER_STUDY_HOUR: 100,
-  MIN_STREAK_HOURS: 2.0,
+  MIN_STREAK_MINUTES: 120,
   STREAK_BONUS_PER_DAY: 0.05,
   STREAK_BONUS_CAP: 0.5,
-  ENT_GRACE_HOURS: 2.0,
+  ENT_GRACE_MINUTES: 120,
   ENT_PENALTY_PER_HOUR: 50,
   STREAK_BREAK_PENALTY: 150,
   MAX_SHIELDS: 2,
@@ -65,8 +65,8 @@ export function getRank(level: number): RankTier {
 
 // ---------- Live EXP preview ----------
 export interface OutcomeInput {
-  studyHours: number;
-  entertainmentHours: number;
+  studyMinutes: number;
+  entertainmentMinutes: number;
   currentStreak: number;
   streakShields: number;
   totalExp: number;
@@ -96,11 +96,11 @@ function roundHalfAwayFromZero(n: number): number {
 }
 
 export function calculateLogOutcome(input: OutcomeInput): Outcome {
-  const study = Math.round(input.studyHours * 100) / 100;
-  const ent = Math.round(input.entertainmentHours * 100) / 100;
-  const baseExp = study * GAME.EXP_PER_STUDY_HOUR;
+  const study = Math.max(0, Math.round(input.studyMinutes));
+  const ent = Math.max(0, Math.round(input.entertainmentMinutes));
+  const baseExp = (study * GAME.EXP_PER_STUDY_HOUR) / 60;
 
-  const qualified = study >= GAME.MIN_STREAK_HOURS;
+  const qualified = study >= GAME.MIN_STREAK_MINUTES;
   let newStreak = input.currentStreak;
   let newShields = input.streakShields;
   let multiplier = 1;
@@ -126,7 +126,10 @@ export function calculateLogOutcome(input: OutcomeInput): Outcome {
   }
 
   const studyExp = baseExp * multiplier;
-  const entertainmentPenalty = Math.max(0, (ent - GAME.ENT_GRACE_HOURS) * GAME.ENT_PENALTY_PER_HOUR);
+  const entertainmentPenalty = Math.max(
+    0,
+    ((ent - GAME.ENT_GRACE_MINUTES) * GAME.ENT_PENALTY_PER_HOUR) / 60
+  );
   const expDelta = roundHalfAwayFromZero(studyExp - entertainmentPenalty - breakPenalty);
   const newTotalExp = Math.max(0, input.totalExp + expDelta);
 
@@ -189,5 +192,6 @@ export function formatDateLabel(iso: string): string {
 
 // ---------- Formatting ----------
 export const fmtInt = (n: number) => Math.round(n).toLocaleString('en-US');
+export const fmtMinutes = (n: number) => `${Math.round(n).toLocaleString('en-US')}m`;
 export const fmtHours = (n: number) => (Math.round(n * 100) / 100).toLocaleString('en-US', { maximumFractionDigits: 2 });
 export const fmtSigned = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${fmtInt(Math.abs(n))}`;
